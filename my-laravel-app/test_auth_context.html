@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuthContext Test Guide</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1f2937;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #374151;
+            margin-top: 30px;
+        }
+        .test-case {
+            background: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .test-case h3 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+        .expected {
+            background: #d1fae5;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .not-expected {
+            background: #fee2e2;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .code {
+            background: #1f2937;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .success {
+            color: #059669;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        ul {
+            line-height: 1.8;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+        .client {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .freelancer {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .admin {
+            background: #fce7f3;
+            color: #9f1239;
+        }
+        .checklist {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .checklist li {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f9fafb;
+            border-radius: 4px;
+        }
+        .checklist li:before {
+            content: "☐ ";
+            font-size: 18px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 AuthContext Navigation Test Guide</h1>
+        
+        <p>This guide will help you verify that the role-based navigation is working correctly without flickering or inconsistencies.</p>
+
+        <h2>✅ Pre-Test Setup</h2>
+        <div class="test-case">
+            <h3>1. Start the Development Server</h3>
+            <div class="code">
+# Terminal 1: Start Laravel backend
+cd /path/to/my-laravel-app
+php artisan serve
+
+# Terminal 2: Start Vite frontend
+npm run dev
+            </div>
+        </div>
+
+        <div class="test-case">
+            <h3>2. Clear Browser Cache</h3>
+            <ul>
+                <li>Open Browser DevTools (F12)</li>
+                <li>Go to Application → Storage → Clear site data</li>
+                <li>Or use Incognito/Private mode for testing</li>
+            </ul>
+        </div>
+
+        <h2>🎭 Test Scenarios by Role</h2>
+
+        <div class="test-case">
+            <h3>Test 1: Client Role <span class="role-badge client">CLIENT</span></h3>
+            
+            <h4>Steps:</h4>
+            <ol>
+                <li>Login as a client user</li>
+                <li>Observe the header navigation</li>
+                <li>Navigate to different pages (Home → Projects → Profile)</li>
+                <li>Refresh the page on each route</li>
+            </ol>
+
+            <div class="expected">
+                <strong>✅ Should See:</strong>
+                <ul>
+                    <li>Add Project</li>
+                    <li>My Projects</li>
+                    <li>Search Freelancers</li>
+                    <li>Browse Projects</li>
+                </ul>
+            </div>
+
+            <div class="not-expected">
+                <strong>❌ Should NOT See:</strong>
+                <ul>
+                    <li>My Offers</li>
+                    <li>My Works</li>
+                    <li>Review Projects</li>
+                </ul>
+            </div>
+
+            <h4>What to Watch For:</h4>
+            <ul class="checklist">
+                <li>No flickering of "My Offers" or "My Works" during page load</li>
+                <li>Navigation items remain consistent across all pages</li>
+                <li>Brief loading spinner on avatar, then correct navigation appears</li>
+                <li>No wrong items appear even momentarily</li>
+            </ul>
+        </div>
+
+        <div class="test-case">
+            <h3>Test 2: Freelancer Role <span class="role-badge freelancer">FREELANCER</span></h3>
+            
+            <h4>Steps:</h4>
+            <ol>
+                <li>Logout and login as a freelancer user</li>
+                <li>Observe the header navigation</li>
+                <li>Navigate between pages rapidly</li>
+                <li>Test page refresh on different routes</li>
+            </ol>
+
+            <div class="expected">
+                <strong>✅ Should See:</strong>
+                <ul>
+                    <li>Add Project</li>
+                    <li>Browse Projects</li>
+                    <li>My Offers</li>
+                    <li>My Works</li>
+                </ul>
+            </div>
+
+            <div class="not-expected">
+                <strong>❌ Should NOT See:</strong>
+                <ul>
+                    <li>My Projects</li>
+                    <li>Search Freelancers</li>
+                    <li>Review Projects</li>
+                </ul>
+            </div>
+
+            <h4>What to Watch For:</h4>
+            <ul class="checklist">
+                <li>No "My Projects" or "Search Freelancers" appearing during navigation</li>
+                <li>Portfolio link ("My Works") works correctly</li>
+                <li>Consistent display when switching between pages quickly</li>
+                <li>Loading state doesn't show wrong role items</li>
+            </ul>
+        </div>
+
+        <div class="test-case">
+            <h3>Test 3: Admin Role <span class="role-badge admin">ADMIN</span></h3>
+            
+            <h4>Steps:</h4>
+            <ol>
+                <li>Logout and login as an admin user</li>
+                <li>Check the header navigation</li>
+                <li>Verify "Review Projects" is highlighted</li>
+                <li>Navigate to admin-specific pages</li>
+            </ol>
+
+            <div class="expected">
+                <strong>✅ Should See:</strong>
+                <ul>
+                    <li>Add Project</li>
+                    <li>Browse Projects</li>
+                    <li>Review Projects (in amber/yellow color)</li>
+                </ul>
+            </div>
+
+            <div class="not-expected">
+                <strong>❌ Should NOT See:</strong>
+                <ul>
+                    <li>My Projects</li>
+                    <li>Search Freelancers</li>
+                    <li>My Offers</li>
+                    <li>My Works</li>
+                </ul>
+            </div>
+
+            <h4>What to Watch For:</h4>
+            <ul class="checklist">
+                <li>Only admin navigation items appear</li>
+                <li>"Review Projects" has distinct amber/yellow styling</li>
+                <li>No client or freelancer items appear at any point</li>
+            </ul>
+        </div>
+
+        <h2>🔄 Navigation Transition Tests</h2>
+
+        <div class="test-case">
+            <h3>Test 4: Rapid Navigation</h3>
+            <p>Click through navigation items very quickly:</p>
+            <ol>
+                <li>Home → Projects → Profile → Home (repeat several times)</li>
+                <li>Use browser back/forward buttons rapidly</li>
+                <li>Open links in new tabs</li>
+            </ol>
+            <p class="success">✅ Expected: No flickering, navigation remains stable</p>
+            <p class="error">❌ Fail if: Wrong role items appear even briefly</p>
+        </div>
+
+        <div class="test-case">
+            <h3>Test 5: Page Refresh</h3>
+            <p>Test refresh behavior on different pages:</p>
+            <ol>
+                <li>Navigate to /projects</li>
+                <li>Press F5 or Ctrl+R</li>
+                <li>Observe the header during reload</li>
+                <li>Repeat on /projects/mine, /profile, etc.</li>
+            </ol>
+            <p class="success">✅ Expected: Brief loading state, then correct role navigation</p>
+            <p class="error">❌ Fail if: Wrong items flash before correct ones appear</p>
+        </div>
+
+        <div class="test-case">
+            <h3>Test 6: Logout and Re-login</h3>
+            <ol>
+                <li>Logout from current account</li>
+                <li>Verify navigation clears correctly</li>
+                <li>Login as different role</li>
+                <li>Confirm new role's navigation appears</li>
+            </ol>
+            <p class="success">✅ Expected: Smooth transition, correct items for new role</p>
+        </div>
+
+        <h2>🐛 Debugging Tools</h2>
+
+        <div class="test-case">
+            <h3>Browser Console Commands</h3>
+            <p>Open browser console (F12) and run these to debug:</p>
+            
+            <div class="code">
+// Check current user data
+console.log(localStorage.getItem('auth_token'));
+
+// Check if AuthContext is working (requires React DevTools)
+// Look for AuthContext.Provider in component tree
+
+// Network tab: Check /api/me response
+// Should return user object with typeUser field
+            </div>
+        </div>
+
+        <div class="test-case">
+            <h3>React DevTools</h3>
+            <ul>
+                <li>Install React Developer Tools extension</li>
+                <li>Open DevTools → Components tab</li>
+                <li>Find "Header" component</li>
+                <li>Check hooks: "user", "userLoading"</li>
+                <li>Verify user object has correct typeUser value</li>
+            </ul>
+        </div>
+
+        <h2>📊 Test Results Checklist</h2>
+
+        <div class="test-case">
+            <h3>Mark each test as passed:</h3>
+            <ul class="checklist">
+                <li>Client navigation shows correct items</li>
+                <li>Freelancer navigation shows correct items</li>
+                <li>Admin navigation shows correct items</li>
+                <li>No flickering during page transitions</li>
+                <li>No wrong items appear during loading</li>
+                <li>Page refresh maintains correct navigation</li>
+                <li>Rapid navigation doesn't break display</li>
+                <li>Logout clears navigation properly</li>
+                <li>Role switch updates navigation correctly</li>
+                <li>Loading spinner appears on avatar during fetch</li>
+            </ul>
+        </div>
+
+        <h2>❌ Common Issues and Fixes</h2>
+
+        <div class="test-case">
+            <h3>Issue: Items still flickering</h3>
+            <p><strong>Cause:</strong> Browser cache not cleared or old build</p>
+            <p><strong>Fix:</strong></p>
+            <div class="code">
+# Rebuild frontend
+npm run build
+
+# Clear browser cache
+# Hard refresh: Ctrl+Shift+R (Windows/Linux) or Cmd+Shift+R (Mac)
+            </div>
+        </div>
+
+        <div class="test-case">
+            <h3>Issue: Wrong navigation showing</h3>
+            <p><strong>Cause:</strong> User typeUser not set correctly in database</p>
+            <p><strong>Fix:</strong> Check database user record, ensure typeUser is "client", "freelancer", or "admin"</p>
+        </div>
+
+        <div class="test-case">
+            <h3>Issue: AuthContext not found error</h3>
+            <p><strong>Cause:</strong> App not wrapped with AuthProvider</p>
+            <p><strong>Fix:</strong> Verify app.jsx has AuthProvider wrapper</p>
+        </div>
+
+        <h2>✨ Success Criteria</h2>
+
+        <div class="test-case">
+            <p>The implementation is successful if:</p>
+            <ul>
+                <li class="success">✅ Each role sees only their relevant navigation items</li>
+                <li class="success">✅ No flickering or flashing of wrong items occurs</li>
+                <li class="success">✅ Navigation remains consistent across all pages</li>
+                <li class="success">✅ Loading state prevents premature rendering</li>
+                <li class="success">✅ Page refresh doesn't cause inconsistencies</li>
+                <li class="success">✅ Rapid navigation doesn't break the display</li>
+            </ul>
+        </div>
+
+        <hr style="margin: 40px 0; border: none; border-top: 2px solid #e5e7eb;">
+
+        <p style="text-align: center; color: #6b7280; font-size: 14px;">
+            <strong>Documentation created:</strong> November 23, 2026<br>
+            <strong>Related files:</strong> header_navigation_fix.md, navigation_reference.md
+        </p>
+    </div>
+</body>
+</html>

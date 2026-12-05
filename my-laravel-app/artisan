@@ -6,6 +6,14 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+// Ensure child processes spawned by `artisan serve` inherit the project's php.ini upload limits
+if (file_exists(__DIR__.'/php.ini') && !getenv('PHPRC')) {
+    $iniPath = __DIR__.'/php.ini';
+    putenv("PHPRC={$iniPath}");
+    $_ENV['PHPRC'] = $iniPath;
+    $_SERVER['PHPRC'] = $iniPath;
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 

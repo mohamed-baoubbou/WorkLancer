@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 export default function Register() {
   const [info, setInfo] = useState({
@@ -8,10 +9,40 @@ export default function Register() {
     email: "",
     password: "",
   });
+  const [status, setStatus] = useState(false);
+  const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log(info);
+
+    fetch("http://127.0.0.1:8000/api/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify(info),
+    })
+      .then((response) => {
+        return response.json().then((data) => {
+          if (!response.ok) {
+            throw data;
+          }
+          return data;
+        });
+      })
+      .then((data) => {
+        console.log(data);
+        if (data.token) {
+          localStorage.setItem("auth_token", data.token);
+        }
+        navigate(`/register/welcome`);
+      })
+      .catch((error) => {
+        console.error("Registration error:", error);
+        const message = error?.message || JSON.stringify(error);
+        alert("Error d'inscription \n" + message);
+      });
   };
 
   const handleChange = (e) => {
