@@ -25,6 +25,9 @@ export const AuthProvider = ({ children }) => {
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('auth_token');
+        }
         throw new Error(data.message || 'Failed to fetch user');
       }
 

@@ -9,11 +9,13 @@ export default function Login() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [isPendingVerification, setIsPendingVerification] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setIsPendingVerification(false);
 
     fetch("http://127.0.0.1:8000/api/login", {
       method: "POST",
@@ -32,6 +34,7 @@ export default function Login() {
         navigate("/");
       })
       .catch((err) => {
+        setIsPendingVerification(Boolean(err?.pending_verification));
         setError(err.message || "Invalid credentials. Please try again.");
       })
       .finally(() => {
@@ -66,11 +69,15 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl flex items-center gap-3 text-red-600 text-sm animate-shake">
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className={`mb-6 p-4 rounded-xl flex items-start gap-3 text-sm ${
+            isPendingVerification
+              ? "bg-amber-50 border border-amber-200 text-amber-800"
+              : "bg-red-50 border border-red-100 text-red-600 animate-shake"
+          }`}>
+            <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <p className="font-medium">{error}</p>
+            <p className="font-medium leading-relaxed">{error}</p>
           </div>
         )}
 

@@ -27,6 +27,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'client_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'client',
+            'verified' => 'YES',
         ]);
 
         $freelancer = User::create([
@@ -36,6 +37,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'free_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'freelancer',
+            'verified' => 'YES',
         ]);
 
         $project = Project::create([
@@ -101,6 +103,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'client_d_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'client',
+            'verified' => 'YES',
         ]);
 
         $freelancer = User::create([
@@ -110,6 +113,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'free_d_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'freelancer',
+            'verified' => 'YES',
         ]);
 
         $project = Project::create([
@@ -195,6 +199,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'client_o_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'client',
+            'verified' => 'YES',
         ]);
 
         $freelancer = User::create([
@@ -204,6 +209,7 @@ class DeliveryUploadTest extends TestCase
             'email' => 'free_o_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => 'freelancer',
+            'verified' => 'YES',
         ]);
 
         // Project is already completed in DB, while project_workings still says in_progress

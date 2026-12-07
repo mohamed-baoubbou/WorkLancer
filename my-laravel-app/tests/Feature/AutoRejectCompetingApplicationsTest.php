@@ -25,6 +25,7 @@ class AutoRejectCompetingApplicationsTest extends TestCase
             'email' => 'user_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => $type,
+            'verified' => 'YES',
         ]);
     }
 

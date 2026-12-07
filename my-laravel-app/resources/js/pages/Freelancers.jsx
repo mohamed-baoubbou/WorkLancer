@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { 
-  Search, User, Star, StarHalf, ChevronDown, Loader2, 
+import {
+  Search, User, Star, StarHalf, ChevronDown, Loader2,
   AlertCircle, ListFilter, CheckCircle, ChevronLeft, ChevronRight,
   MapPin, Briefcase, Mail, ExternalLink
 } from "lucide-react";
@@ -12,12 +12,12 @@ export default function Freelancers() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [minRating, setMinRating] = useState(0);
-  
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const freelancersPerPage = 10;
@@ -30,7 +30,7 @@ export default function Freelancers() {
       });
       const data = await response.json();
       if (!response.ok) throw data;
-      
+
       setFreelancers(data.users || []);
       console.log(data.users);
     } catch (err) {
@@ -57,28 +57,28 @@ export default function Freelancers() {
 
   // Client-side filtering
   const filteredFreelancers = useMemo(() => {
-  return freelancers.filter(freelancer => {
-    const search = searchTerm.toLowerCase();
+    return freelancers.filter(freelancer => {
+      const search = searchTerm.toLowerCase();
 
-    const matchesSearch =
-      `${freelancer.name} ${freelancer.last_name}`.toLowerCase().includes(search) ||
-      (freelancer.jobTitle || "").toLowerCase().includes(search) ||
-      (freelancer.specialization || "").toLowerCase().includes(search);
+      const matchesSearch =
+        `${freelancer.name} ${freelancer.last_name}`.toLowerCase().includes(search) ||
+        (freelancer.jobTitle || "").toLowerCase().includes(search) ||
+        (freelancer.specialization || "").toLowerCase().includes(search);
 
-    const matchesCategory =
-      selectedCategories.length === 0 ||
-      selectedCategories.some(catName =>
-        (freelancer.specialization || "").toLowerCase().includes(catName.toLowerCase()) ||
-        (freelancer.skills ? JSON.parse(freelancer.skills) : [])
-          .map(s => s.toLowerCase())
-          .includes(catName.toLowerCase())
-      );
+      const matchesCategory =
+        selectedCategories.length === 0 ||
+        selectedCategories.some(catName =>
+          (freelancer.specialization || "").toLowerCase().includes(catName.toLowerCase()) ||
+          (freelancer.skills ? JSON.parse(freelancer.skills) : [])
+            .map(s => s.toLowerCase())
+            .includes(catName.toLowerCase())
+        );
 
-    const matchesRating = (parseFloat(freelancer.average_rating) || 0) >= minRating;
+      const matchesRating = (parseFloat(freelancer.average_rating) || 0) >= minRating;
 
-    return matchesSearch && matchesCategory && matchesRating;
-  });
-}, [freelancers, searchTerm, selectedCategories, minRating]);
+      return matchesSearch && matchesCategory && matchesRating;
+    });
+  }, [freelancers, searchTerm, selectedCategories, minRating]);
   // Unique categories for the sidebar
   const uniqueCategories = useMemo(() => {
     const seen = new Set();
@@ -101,7 +101,7 @@ export default function Freelancers() {
   };
 
   const toggleCategory = (catName) => {
-    setSelectedCategories(prev => 
+    setSelectedCategories(prev =>
       prev.includes(catName) ? prev.filter(name => name !== catName) : [...prev, catName]
     );
     setCurrentPage(1);
@@ -141,14 +141,14 @@ export default function Freelancers() {
   return (
     <div className="min-h-screen bg-[#fafafa] font-sans text-gray-900">
       <Header />
-      
+
       <main className="max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8 py-10 mt-6">
-        
+
         <div className="flex flex-col lg:flex-row gap-8">
-          
+
           {/* Main Content Area - Left Side */}
           <div className="flex-1 order-2 lg:order-2">
-            
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Expert Freelancers</h1>
@@ -186,13 +186,13 @@ export default function Freelancers() {
                     {/* Profile Image */}
                     <div className="relative flex-shrink-0">
                       <div className="w-20 h-20 rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
-                        <img 
-                          src={freelancer.profile || "/profileUser.webP"} 
-                          alt="" 
+                        <img
+                          src={freelancer.profile || "/profileUser.webP"}
+                          alt=""
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      
+
                     </div>
 
                     {/* Content */}
@@ -203,7 +203,7 @@ export default function Freelancers() {
                             <h2 className="text-lg font-bold text-gray-900 leading-tight">
                               {freelancer.name} {freelancer.last_name}
                             </h2>
-                            
+
                           </div>
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
@@ -212,7 +212,6 @@ export default function Freelancers() {
                               <span className="text-gray-300">•</span>
                               {renderRating(freelancer.average_rating)}
                             </p>
-                            <p className="text-[11px] text-gray-400">0%</p>
                           </div>
                         </div>
 
@@ -232,18 +231,18 @@ export default function Freelancers() {
                       </p>
 
                       <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                         <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3 h-3" />
-                            Global / Remote
-                         </div>
-                         <div className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3" />
-                            Contact Verified
-                         </div>
-                         <div className="flex items-center gap-1.5 ml-auto text-blue-500">
-                           <ExternalLink className="w-3 h-3" />
-                           View Portfolio
-                         </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="w-3 h-3" />
+                          Global / Remote
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Mail className="w-3 h-3" />
+                          Contact Verified
+                        </div>
+                        <div className="flex items-center gap-1.5 ml-auto text-blue-500">
+                          <ExternalLink className="w-3 h-3" />
+                          View Portfolio
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -265,8 +264,8 @@ export default function Freelancers() {
                         key={i}
                         onClick={() => handlePageChange(i + 1)}
                         className={`w-10 h-10 rounded-xl text-sm font-bold transition-all ${currentPage === i + 1
-                            ? "bg-gray-900 text-white shadow-lg shadow-gray-200"
-                            : "bg-white border border-gray-200 text-gray-600 hover:border-gray-900 hover:text-gray-900"
+                          ? "bg-gray-900 text-white shadow-lg shadow-gray-200"
+                          : "bg-white border border-gray-200 text-gray-600 hover:border-gray-900 hover:text-gray-900"
                           }`}
                       >
                         {i + 1}
@@ -288,7 +287,7 @@ export default function Freelancers() {
 
           {/* Sidebar - Right Side */}
           <aside className="lg:w-80 space-y-6 order-1 lg:order-1">
-            
+
             {/* Search Box */}
             <div className="bg-white border border-gray-100 rounded-[1.5rem] p-6 shadow-sm">
               <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -354,9 +353,9 @@ export default function Freelancers() {
                     <span className={`text-sm flex items-center gap-1.5 transition-colors ${minRating === rating ? "text-gray-900 font-bold" : "text-gray-500 group-hover:text-gray-700"}`}>
                       {rating === 0 ? "Any Rating" : `${rating}+ Stars`}
                       {rating > 0 && (
-                         <div className="flex">
-                           {[...Array(rating)].map((_, i) => <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />)}
-                         </div>
+                        <div className="flex">
+                          {[...Array(rating)].map((_, i) => <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />)}
+                        </div>
                       )}
                     </span>
                   </label>
@@ -365,11 +364,12 @@ export default function Freelancers() {
             </div>
 
           </aside>
-          
+
         </div>
       </main>
-      
-      <style dangerouslySetInnerHTML={{ __html: `
+
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }

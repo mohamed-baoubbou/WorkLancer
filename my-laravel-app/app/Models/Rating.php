@@ -48,7 +48,7 @@ class Rating extends Model
                    $rating->deadline + 
                    $rating->repeat_hire;
                    
-            $rating->overall_rating = $sum / 6;
+            $rating->overall_rating = round($sum / 6, 2);
         });
     }
 }

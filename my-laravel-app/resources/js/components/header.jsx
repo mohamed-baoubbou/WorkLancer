@@ -240,9 +240,14 @@ export default function Header() {
             )}
 
             {!userLoading && user?.typeUser === "admin" && (
-              <Link to={"/admin/projects-under-review"} className="text-amber-400 font-bold">
-                Review Projects
-              </Link>
+              <>
+                <Link to={"/admin/projects-under-review"} className="text-amber-400 font-bold">
+                  Review Projects
+                </Link>
+                <Link to={"/admin/users"} className="text-emerald-400 font-bold">
+                  User Verifications
+                </Link>
+              </>
             )}
           </div>
         </div>

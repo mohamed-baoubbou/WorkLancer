@@ -22,6 +22,7 @@ class NotificationDropdownApiTest extends TestCase
             'email' => 'usr_' . Str::random(8) . '@example.com',
             'password' => bcrypt('password123'),
             'typeUser' => $type,
+            'verified' => 'YES',
             'profile' => 'http://127.0.0.1:8000/storage/profiles/avatar.jpg',
         ]);
     }

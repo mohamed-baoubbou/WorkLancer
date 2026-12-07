@@ -17,7 +17,6 @@ class AuthController extends Controller
             'lastname' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:8',
-            'verified' => 'sometimes|in:YES,NO,PENDING',
         ]);
 
         $user = User::create([
@@ -25,17 +24,13 @@ class AuthController extends Controller
             'last_name' => $validated['lastname'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'verified' => $validated['verified'] ?? 'PENDING',
+            'verified' => 'PENDING',
         ]);
 
-        $this->dispatchVerificationEmailIfNeeded($user, null);
-
-        $token = $user->createToken('auth_token')->plainTextToken;
-
         return response()->json([
-            'message' => 'User registered successfully',
+            'message' => 'Registration successful. Your account is pending verification by an administrator.',
+            'pending_verification' => true,
             'user' => $user,
-            'token' => $token,
         ], 201);
     }
 
@@ -52,6 +47,17 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Invalid credentials.',
             ], 401);
+        }
+
+        if (!$user->isVerified()) {
+            $status = strtoupper((string) ($user->verified ?? 'PENDING'));
+            return response()->json([
+                'message' => $status === 'NO'
+                    ? 'Your account verification was rejected by an administrator. Please contact support.'
+                    : 'Your account is still pending verification. You will be able to log in once an administrator approves your account.',
+                'pending_verification' => $status !== 'NO',
+                'verified_status' => $status,
+            ], 403);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -239,12 +245,28 @@ class AuthController extends Controller
     public function getProfile($name_user)
     {
         $user = User::where('name_user', $name_user)
-            ->with(['portfolios',
-             'receivedRatings.rater',
-            'receivedRatings.project' ,
-            'receivedRatings.project.skills.category' 
-             ])
+            ->with([
+                'portfolios',
+                'receivedRatings' => function ($q) {
+                    $q->latest();
+                },
+                'receivedRatings.rater',
+                'receivedRatings.project',
+                'receivedRatings.project.skills.category',
+            ])
             ->firstOrFail();
+
+        $completedProjectsCount = \App\Models\Project::where('status', 'completed')
+            ->where(function ($q) use ($user) {
+                $q->whereHas('projectWorking', function ($sub) use ($user) {
+                    $sub->where('freelancer_id', $user->id);
+                })->orWhereHas('applicants', function ($sub) use ($user) {
+                    $sub->where('users.id', $user->id)->where('project_user.status', 'accepted');
+                });
+            })
+            ->count();
+
+        $user->completed_projects_count = $completedProjectsCount;
 
         return response()->json([
             'user' => $user,

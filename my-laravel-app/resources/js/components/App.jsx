@@ -10,6 +10,7 @@ import Home from "../pages/home";
 import CreateProject from "../pages/createProject";
 import ProjectsUnderReview from "../pages/ProjectsUnderReview";
 import ProjectDetailReview from "../pages/ProjectDetailReview";
+import AdminUserVerifications from "../pages/AdminUserVerifications";
 import AdminRoute from "./AdminRoute";
 import MyProjects from "../pages/MyProjects";
 import MyOffers from "../pages/MyOffers";
@@ -64,6 +65,14 @@ function App() {
         element={
           <AdminRoute>
             <ProjectDetailReview />
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <AdminUserVerifications />
           </AdminRoute>
         }
       />

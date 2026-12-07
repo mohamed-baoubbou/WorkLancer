@@ -8,7 +8,7 @@ use App\Http\Controllers\DashboardController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+})->middleware(['auth:sanctum', 'verified.account']);
 
 Route::get('/test', function () {
     return response()->json(['message' => 'Hello from Laravel API!']);
@@ -19,8 +19,8 @@ Route::post('/login', [AuthController::class , 'login']);
 Route::post('/logout', [AuthController::class , 'logout'])->middleware('auth:sanctum');
 Route::post('/register2', [AuthController::class , 'register2']);
 Route::post('/register3', [AuthController::class , 'register3']);
-Route::post('/update-personal', [AuthController::class , 'updatePersonal'])->middleware('auth:sanctum');
-Route::middleware('auth:sanctum')->get('/me', [AuthController::class , 'getAuth']);
+Route::post('/update-personal', [AuthController::class , 'updatePersonal'])->middleware(['auth:sanctum', 'verified.account']);
+Route::middleware(['auth:sanctum', 'verified.account'])->get('/me', [AuthController::class , 'getAuth']);
 Route::get('/users', [AuthController::class , 'users']);
 Route::get('/users/profile/{name_user}', [AuthController::class , 'getProfile']);
 Route::get('/freelancers', [AuthController::class , 'freelancers']);
@@ -30,12 +30,12 @@ Route::post('/portfolio', [PortfolioController::class , 'store']);
 Route::get('/portfolio', [PortfolioController::class , 'index']);
 Route::get('/portfolio/{id}', [PortfolioController::class , 'show']);
 Route::post('/portfolio/{id}', [PortfolioController::class , 'update']); // Using POST for multipart/form-data support in updates
-Route::middleware('auth:sanctum')->post('/portfolio/{id}/like', [PortfolioController::class , 'toggleLike']);
-Route::middleware('auth:sanctum')->delete('/portfolio/attachment/{id}', [PortfolioController::class , 'deleteAttachment']);
+Route::middleware(['auth:sanctum', 'verified.account'])->post('/portfolio/{id}/like', [PortfolioController::class , 'toggleLike']);
+Route::middleware(['auth:sanctum', 'verified.account'])->delete('/portfolio/attachment/{id}', [PortfolioController::class , 'deleteAttachment']);
 // Project routes
 Route::get('/projects', [\App\Http\Controllers\ProjectController::class, 'index']);
 Route::get('/projects/{id}', [\App\Http\Controllers\ProjectController::class, 'show']);
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'verified.account'])->group(function () {
     Route::post('/projects', [\App\Http\Controllers\ProjectController::class, 'store']);
     Route::post('/projects/{id}/withdraw', [\App\Http\Controllers\ProjectController::class, 'withdraw']);
     Route::post('/projects/{id}/cancel', [\App\Http\Controllers\ProjectController::class, 'cancel']);
@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Ratings routes
     Route::post('/projects/{id}/rate', [\App\Http\Controllers\RatingController::class, 'store']);
     Route::put('/ratings/{id}', [\App\Http\Controllers\RatingController::class, 'update']);
+    Route::get('/freelancers/{freelancerId}/ratable-projects', [\App\Http\Controllers\RatingController::class, 'ratableProjects']);
 
     // Notifications routes
     Route::get('/notifications', [\App\Http\Controllers\NotificationsController::class, 'index']);
@@ -91,12 +92,16 @@ Route::get('/categories', [\App\Http\Controllers\CategoryController::class, 'ind
 // Stripe Webhook (no auth — Stripe calls this directly)
 Route::post('/webhooks/stripe', [\App\Http\Controllers\StripeWebhookController::class, 'handle']);
 
-// Admin Project Review routes
+// Admin Project Review & User Verification routes
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/admin/projects/submitted', [\App\Http\Controllers\ProjectController::class, 'indexSubmitted']);
     Route::get('/admin/projects/{id}', [\App\Http\Controllers\ProjectController::class, 'show']);
     Route::post('/admin/projects/{id}/approve', [\App\Http\Controllers\ProjectController::class, 'approve']);
     Route::post('/admin/projects/{id}/reject', [\App\Http\Controllers\ProjectController::class, 'reject']);
+
+    Route::get('/admin/users', [\App\Http\Controllers\AdminUserVerificationController::class, 'index']);
+    Route::post('/admin/users/{id}/approve', [\App\Http\Controllers\AdminUserVerificationController::class, 'approve']);
+    Route::post('/admin/users/{id}/reject', [\App\Http\Controllers\AdminUserVerificationController::class, 'reject']);
 });
 Route::get("/project/mine/{id}",[\App\Http\Controllers\ProjectController::class, 'myProjects']);
 

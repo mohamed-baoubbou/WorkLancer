@@ -9,11 +9,15 @@ export default function Register() {
     email: "",
     password: "",
   });
-  const [status, setStatus] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [registeredUser, setRegisteredUser] = useState(null);
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError(null);
 
     fetch("http://127.0.0.1:8000/api/register", {
       method: "POST",
@@ -32,16 +36,15 @@ export default function Register() {
         });
       })
       .then((data) => {
-        console.log(data);
-        if (data.token) {
-          localStorage.setItem("auth_token", data.token);
-        }
-        navigate(`/register/welcome`);
+        localStorage.removeItem("auth_token");
+        setRegisteredUser(data.user || { email: info.email, name: info.name });
       })
-      .catch((error) => {
-        console.error("Registration error:", error);
-        const message = error?.message || JSON.stringify(error);
-        alert("Error d'inscription \n" + message);
+      .catch((err) => {
+        console.error("Registration error:", err);
+        setError(err?.message || "Registration failed. Please check your details and try again.");
+      })
+      .finally(() => {
+        setLoading(false);
       });
   };
 
@@ -62,12 +65,48 @@ export default function Register() {
             </svg>
           </div>
           <h2 className="text-3xl font-bold text-gray-800 tracking-tight">
-            Create Account
+            {registeredUser ? "Pending Verification" : "Create Account"}
           </h2>
           <p className="text-gray-400 mt-2 text-sm font-medium">
-            Join the WorkLancer community
+            {registeredUser
+              ? "Your account has been created and is awaiting admin approval"
+              : "Join the WorkLancer community"}
           </p>
         </div>
+
+        {registeredUser ? (
+          <div className="space-y-6 text-center">
+            <div className="p-5 bg-amber-50 border border-amber-200 rounded-xl text-left">
+              <div className="flex items-start gap-3">
+                <svg className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div className="text-sm text-amber-900 space-y-1">
+                  <p className="font-bold">Account Pending Admin Verification</p>
+                  <p className="text-amber-800 leading-relaxed">
+                    Thank you for registering, <span className="font-semibold">{registeredUser.name}</span>. Your account is currently <span className="font-semibold">pending verification</span> by an administrator. You will be able to sign in once your account is approved.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              to="/login"
+              className="block w-full py-4 rounded-lg bg-gray-700 text-white font-bold tracking-wide text-sm hover:bg-gray-800 hover:shadow-lg transition duration-200"
+            >
+              Go to Sign In
+            </Link>
+          </div>
+        ) : (
+        <>
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl flex items-center gap-3 text-red-600 text-sm">
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p className="font-medium">{error}</p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
@@ -139,15 +178,18 @@ export default function Register() {
           {/* Button */}
           <button
             type="submit"
+            disabled={loading}
             className="w-full py-4 rounded-lg bg-gray-700 text-white 
                        font-bold tracking-wide text-sm
                        hover:bg-gray-800 hover:shadow-lg
                        active:scale-[0.99]
-                       transition-all duration-200 shadow-gray-700/20 shadow-md"
+                       transition-all duration-200 shadow-gray-700/20 shadow-md disabled:opacity-60"
           >
-            CREATE ACCOUNT
+            {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
           </button>
         </form>
+        </>
+        )}
 
         <div className="mt-8 pt-6 border-t border-gray-50 text-center text-sm text-gray-400">
           Already have an account?

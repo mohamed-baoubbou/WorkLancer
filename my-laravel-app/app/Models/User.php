@@ -34,6 +34,22 @@ class User extends Authenticatable
         'hide_profile',
     ];
 
+    protected $attributes = [
+        'verified' => 'PENDING',
+    ];
+
+    /**
+     * Determine whether the user account is verified by an administrator.
+     */
+    public function isVerified(): bool
+    {
+        if (strtolower((string) $this->typeUser) === 'admin') {
+            return true;
+        }
+
+        return in_array(strtoupper((string) $this->verified), ['YES', 'VERIFIED', '1', 'TRUE'], true);
+    }
+
     /**
      * The accessors to append to the model's array form.
      *
