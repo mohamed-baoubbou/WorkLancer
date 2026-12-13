@@ -32,6 +32,15 @@ class User extends Authenticatable
         'phone_number',
         'hide_profile_picture',
         'hide_profile',
+        'jobTitle',
+        'specialization',
+        'bio',
+        'skills',
+        'tell_us_about',
+        'admission_score',
+        'admission_total',
+        'admission_passed',
+        'registration_completed_at',
     ];
 
     protected $attributes = [

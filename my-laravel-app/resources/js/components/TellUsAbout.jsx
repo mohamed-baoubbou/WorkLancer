@@ -1,29 +1,29 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  clearRegistrationDraft,
+  getRegistrationDraft,
+  hasStep2Profile,
+  updateRegistrationDraft,
+} from "../utils/registrationDraft";
 
 export default function TellUsAbout() {
   const navigate = useNavigate();
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [user, setUser] = useState(null);
+  const draft = getRegistrationDraft();
+  const [selectedOption, setSelectedOption] = useState(draft.tell_us_about || null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [completed, setCompleted] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
-    if (!token) {
-      navigate("/login");
+    if (!hasStep2Profile()) {
+      navigate("/register");
       return;
     }
-
-    fetch("http://127.0.0.1:8000/api/me", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setUser(data.user);
-      })
-      .catch(() => navigate("/login"));
+    const current = getRegistrationDraft();
+    if (current.typeUser !== "client") {
+      navigate("/register/portfolio");
+    }
   }, [navigate]);
 
   const options = [
@@ -89,10 +89,49 @@ export default function TellUsAbout() {
     },
   ];
 
-  const handleSubmit = () => {
-    if (!selectedOption) return;
-    // For now, just navigate to home as this is the last step for clients
-    navigate("/");
+  const handleSubmit = async () => {
+    if (!selectedOption || submitting || completed) return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    updateRegistrationDraft({ tell_us_about: selectedOption });
+
+    const fullDraft = getRegistrationDraft();
+    const payload = {
+      name: fullDraft.name,
+      lastname: fullDraft.lastname,
+      email: fullDraft.email,
+      password: fullDraft.password,
+      name_user: fullDraft.name_user,
+      typeUser: "client",
+      jobTitle: fullDraft.jobTitle,
+      specialization: fullDraft.specialization,
+      bio: fullDraft.bio,
+      skills: fullDraft.skills,
+      tell_us_about: selectedOption,
+    };
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/register/complete", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw data;
+
+      clearRegistrationDraft();
+      localStorage.removeItem("auth_token");
+      setCompleted(true);
+    } catch (err) {
+      const firstFieldError = err?.errors ? Object.values(err.errors)[0]?.[0] : null;
+      setSubmitError(firstFieldError || err?.message || "Failed to complete registration.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const steps = [
@@ -174,23 +213,51 @@ export default function TellUsAbout() {
           ))}
         </div>
 
+        {completed ? (
+          <div className="max-w-lg mx-auto bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center space-y-6">
+            <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h2 className="text-2xl font-extrabold text-gray-900">Registration Submitted</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              Your client profile is complete and currently <span className="font-bold text-amber-700">pending admin verification</span>. You will be able to sign in once an administrator approves your account.
+            </p>
+            <Link
+              to="/login"
+              className="inline-block px-8 py-3.5 bg-gray-800 text-white text-sm font-bold rounded-xl hover:bg-gray-900 transition shadow-md"
+            >
+              Go to Sign In
+            </Link>
+          </div>
+        ) : (
+        <>
+        {submitError && (
+          <div className="max-w-lg mx-auto mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm font-medium rounded-xl text-center">
+            {submitError}
+          </div>
+        )}
+
         {/* Submit */}
         <div className="flex justify-center">
           <button
             onClick={handleSubmit}
-            disabled={!selectedOption}
+            disabled={!selectedOption || submitting}
             className={`group flex items-center gap-2 px-12 py-4 rounded-xl text-lg font-bold transition-all duration-300 shadow-xl
-              ${selectedOption
+              ${selectedOption && !submitting
                 ? "bg-gray-800 text-white hover:bg-gray-900 hover:-translate-y-1 active:translate-y-0"
                 : "bg-gray-200 text-gray-400 cursor-not-allowed"
               }`}
           >
-            Complete Registration
+            {submitting ? "Submitting Registration..." : "Complete Registration"}
             <svg className={`w-5 h-5 transition-transform duration-300 ${selectedOption ? "group-hover:translate-x-1" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
           </button>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

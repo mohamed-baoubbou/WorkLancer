@@ -2,15 +2,15 @@ import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/header";
 import { socket } from "../socket";
-import { 
-  Wallet, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle, 
-  XCircle, 
-  FileText, 
-  User, 
-  Settings, 
+import {
+  Wallet,
+  TrendingUp,
+  Clock,
+  CheckCircle,
+  XCircle,
+  FileText,
+  User,
+  Settings,
   ChevronRight,
   Plus,
   AlertCircle,
@@ -50,6 +50,10 @@ export default function Home() {
   useEffect(() => {
     fetchDashboardStats();
   }, [fetchDashboardStats]);
+
+  useEffect(() => {
+    console.log(data);
+  }, [data])
 
   // Synchronize dashboard automatically on window focus, custom refresh events, or real-time notifications
   useEffect(() => {
@@ -92,14 +96,14 @@ export default function Home() {
               Connect with top talent or find your next dream project today.
             </p>
             <div className="flex flex-col gap-4">
-              <Link 
-                to="/login" 
+              <Link
+                to="/login"
                 className="w-full py-4 bg-gray-900 text-white rounded-2xl font-bold hover:bg-black transition-all duration-200 shadow-xl shadow-gray-200 active:scale-[0.98]"
               >
                 Sign In
               </Link>
-              <Link 
-                to="/register" 
+              <Link
+                to="/register"
                 className="w-full py-4 bg-white text-gray-900 border-2 border-gray-100 rounded-2xl font-bold hover:bg-gray-50 transition-all duration-200 active:scale-[0.98]"
               >
                 Create Account
@@ -130,7 +134,7 @@ export default function Home() {
 
       <main className="flex-grow py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1500px] mx-auto">
-          
+
           {/* Dashboard Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
@@ -143,9 +147,9 @@ export default function Home() {
                 Dashboard
               </h1>
             </div>
-            
+
             {user?.typeUser === 'client' && (
-              <Link 
+              <Link
                 to="/project/create"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white rounded-2xl text-sm font-bold hover:bg-black transition-all duration-200 shadow-xl shadow-gray-200 active:scale-95"
               >
@@ -157,17 +161,17 @@ export default function Home() {
 
           {/* Top Grid: Balance & Profile */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
-            
+
             {/* Wallet Section - Ordered 2nd on Desktop */}
             <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6 lg:order-2">
-              
+
               {/* Total Balance */}
               <div className="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
                   <Wallet className="w-24 h-24 text-gray-900" />
                 </div>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
+                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
                   Total Balance
                 </p>
                 <h2 className="text-5xl font-black text-gray-900 mb-6 tracking-tighter">
@@ -209,9 +213,9 @@ export default function Home() {
               <div className="bg-white rounded-[2rem] p-8 border border-gray-100  flex flex-col items-center text-center h-full group hover:shadow-md transition-all duration-300">
                 <div className="relative mb-6">
                   <div className="w-24 h-24 rounded-[1.5rem] overflow-hidden border-4 border-white  group-hover:scale-105 transition-transform duration-500">
-                    <img 
-                      src={user?.profile || "/profileUser.webP" } 
-                      alt="Avatar" 
+                    <img
+                      src={user?.profile || "/profileUser.webP"}
+                      alt="Avatar"
                       className="w-full h-full object-cover rounded-full"
                     />
                   </div>
@@ -219,9 +223,9 @@ export default function Home() {
                 </div>
                 <h3 className="text-xl font-black text-gray-900 mb-1">{user?.name} {user?.last_name}</h3>
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-8">@{user?.name_user}</p>
-                
-                <Link 
-                  to="/account/profile" 
+
+                <Link
+                  to="/account/profile"
                   className="mt-auto w-full py-4 bg-gray-50 text-gray-700 rounded-2xl text-xs font-bold hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-gray-100 shadow-sm"
                 >
                   <Settings className="w-4 h-4" />
@@ -234,7 +238,7 @@ export default function Home() {
 
           {/* Middle Grid: Stats & Steps */}
           <div className="grid grid-cols-1 lg:grid-cols-12  gap-8">
-            
+
             {/* Main Content Column - Ordered 2nd on Desktop */}
             <div className="lg:col-span-8 space-y-8 lg:order-2">
               {user?.typeUser === 'client' ? (
@@ -242,8 +246,8 @@ export default function Home() {
                   <div className="flex items-center justify-between mb-10">
                     <h3 className="text-2xl font-black text-gray-900 tracking-tight">Project Overview</h3>
                     <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-full border border-gray-100">
-                       <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Total:</span>
-                       <span className="text-sm font-black text-gray-900">{stats?.total}</span>
+                      <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Total:</span>
+                      <span className="text-sm font-black text-gray-900">{stats?.total}</span>
                     </div>
                   </div>
 
@@ -292,8 +296,8 @@ export default function Home() {
                         <p className="text-xs font-bold text-gray-400 mb-1 uppercase tracking-widest ml-2">offers</p>
                       </div>
                       <div className="w-full h-1.5 bg-gray-50 rounded-full mt-6 overflow-hidden">
-                        <div 
-                          className="h-full bg-indigo-500 rounded-full transition-all duration-1000 shadow-[0_0_8px_rgba(99,102,241,0.2)]" 
+                        <div
+                          className="h-full bg-indigo-500 rounded-full transition-all duration-1000 shadow-[0_0_8px_rgba(99,102,241,0.2)]"
                           style={{ width: `${Math.min((stats?.monthly_submitted / 10) * 100, 100)}%` }}
                         />
                       </div>
@@ -305,8 +309,8 @@ export default function Home() {
                     <div className="flex items-center justify-between mb-10">
                       <h3 className="text-2xl font-black text-gray-900 tracking-tight">Application Status</h3>
                       <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-full border border-gray-100">
-                         <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Total:</span>
-                         <span className="text-sm font-black text-gray-900">{stats?.total_apps}</span>
+                        <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Total:</span>
+                        <span className="text-sm font-black text-gray-900">{stats?.total_apps}</span>
                       </div>
                     </div>
 
@@ -321,39 +325,39 @@ export default function Home() {
                   {/* Portfolio & Messages (Moved to Main Content) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Portfolio Card */}
-                      <div className="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm group hover:shadow-md transition-all duration-300 flex flex-col justify-between min-h-[220px]">
+                    <div className="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm group hover:shadow-md transition-all duration-300 flex flex-col justify-between min-h-[220px]">
 
-                        {/* TOP */}
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-sm font-bold text-gray-500">
-                            Portfolio Items
-                          </h4>
+                      {/* TOP */}
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-sm font-bold text-gray-500">
+                          Portfolio Items
+                        </h4>
 
-                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                            Public
-                          </span>
-                        </div>
-
-                        {/* MIDDLE */}
-                        <div className="flex flex-col items-center justify-center flex-1 my-6">
-                          <p className="text-4xl font-black text-gray-900">
-                            {stats?.portfolio_count}
-                          </p>
-                          <span className="text-xs text-gray-400 font-medium mt-2">
-                            Total Items
-                          </span>
-                        </div>
-
-                        {/* BOTTOM */}
-                        <Link
-                          to="/portfolio/create"
-                          className="flex items-center justify-center gap-2 w-full py-4 bg-gray-50 text-gray-900 rounded-2xl text-xs font-bold hover:bg-gray-900 hover:text-white transition-all duration-300 border border-gray-100"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Add Portfolio</span>
-                        </Link>
-
+                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                          Public
+                        </span>
                       </div>
+
+                      {/* MIDDLE */}
+                      <div className="flex flex-col items-center justify-center flex-1 my-6">
+                        <p className="text-4xl font-black text-gray-900">
+                          {stats?.portfolio_count}
+                        </p>
+                        <span className="text-xs text-gray-400 font-medium mt-2">
+                          Total Items
+                        </span>
+                      </div>
+
+                      {/* BOTTOM */}
+                      <Link
+                        to="/portfolio/create"
+                        className="flex items-center justify-center gap-2 w-full py-4 bg-gray-50 text-gray-900 rounded-2xl text-xs font-bold hover:bg-gray-900 hover:text-white transition-all duration-300 border border-gray-100"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Portfolio</span>
+                      </Link>
+
+                    </div>
 
                     {/* Messages Card */}
                     <div className="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm group hover:shadow-md transition-all duration-300">
@@ -390,10 +394,10 @@ export default function Home() {
                 <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-8">Account Progress</h3>
                 <div className="space-y-6">
                   <CompletionStep label="Verify Identity" done={user?.verified === 'YES'} link={user?.typeUser === 'freelancer' ? "/register/portfolio" : null} />
-                  <CompletionStep label="Complete Profile" done={!!user?.bio} link="/account/profile" />
-                  <CompletionStep 
-                    label={user?.typeUser === 'client' ? "Post First Project" : "Add Portfolio Work"} 
-                    done={user?.typeUser === 'client' ? stats?.total > 0 : stats?.portfolio_count > 0} 
+                  <CompletionStep label="Complete Profile" done={!!user?.bio && user.phone_number && user.gender && user.country && user.birthday} link="/account/profile" />
+                  <CompletionStep
+                    label={user?.typeUser === 'client' ? "Post First Project" : "Add Portfolio Work"}
+                    done={user?.typeUser === 'client' ? stats?.total > 0 : stats?.portfolio_count > 0}
                     link={user?.typeUser === 'client' ? "/project/create" : "/portfolio/create"}
                   />
                   <CompletionStep label="Add Specialization" done={!!user?.specialization} link="/register/tell-us-about" />
@@ -411,7 +415,7 @@ export default function Home() {
 
 function StatProgressBar({ label, count, total, color, icon }) {
   const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
-  
+
   return (
     <div className="group">
       <div className="flex items-center justify-between mb-3">
@@ -427,8 +431,8 @@ function StatProgressBar({ label, count, total, color, icon }) {
         </div>
       </div>
       <div className="w-full h-2 bg-gray-50 rounded-full overflow-hidden border border-gray-100/50">
-        <div 
-          className={`h-full ${color} rounded-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(0,0,0,0.05)]`} 
+        <div
+          className={`h-full ${color} rounded-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(0,0,0,0.05)]`}
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -448,8 +452,8 @@ function CompletionStep({ label, done, link }) {
         </span>
       </div>
       {!done && link && (
-        <Link 
-          to={link} 
+        <Link
+          to={link}
           className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-900 hover:text-white transition-all duration-300 shadow-sm"
         >
           <ChevronRight className="w-4 h-4" />

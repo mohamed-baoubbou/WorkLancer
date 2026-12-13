@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login: authLogin } = useAuth();
   const [info, setInfo] = useState({
     email: "",
     password: "",
@@ -10,6 +13,17 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isPendingVerification, setIsPendingVerification] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.pendingVerification) {
+      setIsPendingVerification(true);
+      setError(
+        location.state.message ||
+        "Registration submitted. Your account is pending verification by an administrator."
+      );
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -30,7 +44,7 @@ export default function Login() {
         return data;
       }))
       .then((data) => {
-        localStorage.setItem("auth_token", data.token);
+        authLogin(data.token, data.user);
         navigate("/");
       })
       .catch((err) => {
@@ -69,11 +83,10 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className={`mb-6 p-4 rounded-xl flex items-start gap-3 text-sm ${
-            isPendingVerification
-              ? "bg-amber-50 border border-amber-200 text-amber-800"
-              : "bg-red-50 border border-red-100 text-red-600 animate-shake"
-          }`}>
+          <div className={`mb-6 p-4 rounded-xl flex items-start gap-3 text-sm ${isPendingVerification
+            ? "bg-amber-50 border border-amber-200 text-amber-800"
+            : "bg-red-50 border border-red-100 text-red-600 animate-shake"
+            }`}>
             <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>

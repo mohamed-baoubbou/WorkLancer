@@ -15,6 +15,9 @@ Route::get('/test', function () {
 });
 
 Route::post('/register', [AuthController::class , 'register']);
+Route::post('/register/validate-step1', [AuthController::class , 'validateStep1']);
+Route::post('/register/check-username', [AuthController::class , 'checkUsername']);
+Route::post('/register/complete', [AuthController::class , 'completeRegistration']);
 Route::post('/login', [AuthController::class , 'login']);
 Route::post('/logout', [AuthController::class , 'logout'])->middleware('auth:sanctum');
 Route::post('/register2', [AuthController::class , 'register2']);
@@ -29,13 +32,14 @@ Route::get('/freelancers', [AuthController::class , 'freelancers']);
 Route::post('/portfolio', [PortfolioController::class , 'store']);
 Route::get('/portfolio', [PortfolioController::class , 'index']);
 Route::get('/portfolio/{id}', [PortfolioController::class , 'show']);
-Route::post('/portfolio/{id}', [PortfolioController::class , 'update']); // Using POST for multipart/form-data support in updates
+Route::post('/portfolio/{id}', [PortfolioController::class , 'update']);
 Route::middleware(['auth:sanctum', 'verified.account'])->post('/portfolio/{id}/like', [PortfolioController::class , 'toggleLike']);
 Route::middleware(['auth:sanctum', 'verified.account'])->delete('/portfolio/attachment/{id}', [PortfolioController::class , 'deleteAttachment']);
 // Project routes
 Route::get('/projects', [\App\Http\Controllers\ProjectController::class, 'index']);
 Route::get('/projects/{id}', [\App\Http\Controllers\ProjectController::class, 'show']);
 Route::middleware(['auth:sanctum', 'verified.account'])->group(function () {
+
     Route::post('/projects', [\App\Http\Controllers\ProjectController::class, 'store']);
     Route::post('/projects/{id}/withdraw', [\App\Http\Controllers\ProjectController::class, 'withdraw']);
     Route::post('/projects/{id}/cancel', [\App\Http\Controllers\ProjectController::class, 'cancel']);

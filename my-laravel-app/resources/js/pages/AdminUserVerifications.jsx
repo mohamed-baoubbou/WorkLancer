@@ -251,6 +251,72 @@ export default function AdminUserVerifications() {
                           {u.bio}
                         </p>
                       )}
+
+                      {/* Skills */}
+                      {(() => {
+                        let parsedSkills = [];
+                        try {
+                          parsedSkills = typeof u.skills === "string" ? JSON.parse(u.skills) : (u.skills || []);
+                        } catch { parsedSkills = []; }
+                        if (!Array.isArray(parsedSkills) || parsedSkills.length === 0) return null;
+                        return (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {parsedSkills.map((sk, idx) => (
+                              <span key={idx} className="px-2 py-0.5 bg-gray-100 text-gray-700 text-[10px] font-semibold rounded-md border border-gray-200">
+                                {typeof sk === "string" ? sk : sk?.name}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Freelancer Admission Test & Portfolio */}
+                      {u.typeUser === "freelancer" && (
+                        <div className="mt-3 space-y-2.5">
+                          {u.admission_total != null && (
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800">
+                              <span>Admission Test:</span>
+                              <span>{u.admission_score}/{u.admission_total}</span>
+                              <span className={u.admission_passed ? "text-emerald-700" : "text-red-700"}>
+                                ({u.admission_passed ? "Passed" : "Not Passed"})
+                              </span>
+                            </div>
+                          )}
+
+                          {Array.isArray(u.portfolios) && u.portfolios.length > 0 && (
+                            <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2">
+                                Submitted Portfolio ({u.portfolios.length})
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {u.portfolios.map((p) => (
+                                  <div key={p.id} className="flex items-start gap-2.5 bg-white p-2 rounded-lg border border-gray-100">
+                                    {p.image_path && (
+                                      <img
+                                        src={`http://127.0.0.1:8000/storage/${p.image_path}`}
+                                        alt={p.title}
+                                        className="w-12 h-12 rounded-md object-cover shrink-0 border border-gray-200"
+                                      />
+                                    )}
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-bold text-gray-900 truncate">{p.title}</p>
+                                      <p className="text-[11px] text-gray-500 line-clamp-2">{p.description}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Client Tell Us About */}
+                      {u.typeUser === "client" && u.tell_us_about && (
+                        <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800">
+                          <span>How they found WorkLancer:</span>
+                          <span className="capitalize">{u.tell_us_about}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

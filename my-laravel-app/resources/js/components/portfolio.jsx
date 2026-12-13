@@ -13,6 +13,12 @@ const steps = [
 
 
 import { FileText, Paperclip, X } from "lucide-react";
+import {
+  fileToDataUrl,
+  getRegistrationDraft,
+  hasStep2Profile,
+  updateRegistrationDraft,
+} from "../utils/registrationDraft";
 
 export default function Portfolio({ isStandalone = false, onWorkAdded = null }) {
   const navigate = useNavigate();
@@ -44,35 +50,44 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
 
   const fileInputRef = useRef(null);
 
-  // ─── Load authenticated user ───────────────────────────────────────────────
+  // ─── Load authenticated user (standalone) or registration draft ─────────────
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
-    if (!token) { navigate("/login"); return; }
+    if (!isStandalone) {
+      if (!hasStep2Profile()) {
+        navigate("/register");
+        return;
+      }
+      const draft = getRegistrationDraft();
+      if (draft.typeUser === "client") {
+        navigate("/register/tell-us-about");
+        return;
+      }
+      setUser({ id: "draft", ...draft });
+      setWorks(draft.portfolios || []);
+    } else {
+      const token = localStorage.getItem("auth_token");
+      if (!token) { navigate("/login"); return; }
 
-    fetch("http://127.0.0.1:8000/api/me", {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    })
-      .then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; }))
-      .then((data) => {
-        const intent = sessionStorage.getItem("freelancer_intent") === "true";
-        if (data.user.typeUser === "client" && !intent) {
-          navigate("/register/tell-us-about");
-        } else {
-          setUser(data.user);
-        }
+      fetch("http://127.0.0.1:8000/api/me", {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       })
-      .catch(() => navigate("/login"));
+        .then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; }))
+        .then((data) => {
+          setUser(data.user);
+        })
+        .catch(() => navigate("/login"));
+    }
 
     // Fetch skills from the database
     fetch("http://127.0.0.1:8000/api/skills")
       .then((res) => res.json())
       .then((data) => setSuggestedSkills(data.skills || []))
       .catch((err) => console.error("Failed to load skills:", err));
-  }, [navigate]);
+  }, [navigate, isStandalone]);
 
-  // ─── Load existing portfolio works once user is known ─────────────────────
+  // ─── Load existing portfolio works once user is known (standalone only) ───
   useEffect(() => {
-    if (!user) return;
+    if (!isStandalone || !user?.id || user.id === "draft") return;
 
     fetch(`http://127.0.0.1:8000/api/portfolio?user_id=${user.id}`, {
       headers: { Accept: "application/json" },
@@ -81,10 +96,9 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
       .then((data) => {
         const fetched = data.portfolios || [];
         setWorks(fetched);
-        console.log("📂 Portfolio works loaded:", fetched);
       })
       .catch((err) => console.error("Failed to load portfolio:", err));
-  }, [user]);
+  }, [user, isStandalone]);
 
   // ─── Handle image file selection ──────────────────────────────────────────
   const handleImageChange = (e) => {
@@ -121,14 +135,53 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
   };
 
   // ─── Submit new work ──────────────────────────────────────────────────────
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
     setLoading(true);
     setSuccessMsg("");
 
-    // Use FormData so the image is sent as multipart/form-data
+    if (!isStandalone) {
+      try {
+        const imageData = await fileToDataUrl(imageFile);
+        const attachmentData = attachmentFile ? await fileToDataUrl(attachmentFile) : null;
+
+        const newWork = {
+          id: Date.now(),
+          title: title.trim(),
+          description: description.trim(),
+          project_date: projectDate || null,
+          skills: selectedSkills.length > 0 ? selectedSkills.join(",") : "",
+          image_data: imageData,
+          image_url: imageData,
+          attachment_data: attachmentData,
+          attachment_name: attachmentFile ? attachmentFile.name : null,
+        };
+
+        const updatedWorks = [newWork, ...works];
+        setWorks(updatedWorks);
+        updateRegistrationDraft({ portfolios: updatedWorks });
+
+        setTitle("");
+        setDescription("");
+        setProjectDate("");
+        setSelectedSkills([]);
+        setSkillInput("");
+        setImageFile(null);
+        setImagePreview(null);
+        setAttachmentFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        setSuccessMsg("Work added! You can add more or continue to the Admission Test.");
+      } catch (err) {
+        setErrors({ submit: err?.message || "Failed to process portfolio files." });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Standalone mode: Use FormData so the image is sent as multipart/form-data
     const formData = new FormData();
     formData.append("user_id", user.id);
     formData.append("title", title.trim());
@@ -145,13 +198,10 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
     })
       .then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; }))
       .then((data) => {
-        // Build a full work object with the image URL returned by the server
         const newWork = { ...data.portfolio, image_url: data.image_url };
         const updatedWorks = [newWork, ...works];
         setWorks(updatedWorks);
 
-
-        // Reset form
         setTitle("");
         setDescription("");
         setProjectDate("");
@@ -161,13 +211,8 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
         setImagePreview(null);
         setAttachmentFile(null);
         if (fileInputRef.current) fileInputRef.current.value = "";
-        
-        if (isStandalone) {
-          navigate(`/u/${user.name_user}/portfolio`);
-        } else {
-          setSuccessMsg("Work saved successfully!");
-          if (onWorkAdded) onWorkAdded(newWork);
-        }
+
+        navigate(`/u/${user.name_user}/portfolio`);
       })
       .catch((error) => {
         console.error("Upload error:", error);
@@ -483,10 +528,19 @@ export default function Portfolio({ isStandalone = false, onWorkAdded = null }) 
         {/* Saved Works Grid (Registration Only) */}
         {!isStandalone && works.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-base font-bold text-gray-700 mb-6 flex items-center gap-2">
-              Your Works
-              <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded-full">{works.length}</span>
-            </h2>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-gray-700 flex items-center gap-2">
+                Your Works
+                <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded-full">{works.length}</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate("/register/admission")}
+                className="px-6 py-2.5 bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold rounded-xl shadow-md transition"
+              >
+                Continue to Admission Test →
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {works.map((work) => (
                 <div

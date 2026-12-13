@@ -140,9 +140,16 @@ export default function Header() {
     };
   }, [user?.id]);
 
-  // Fetch notifications when user is loaded
+  // Fetch notifications when user is loaded; clear on logout
   useEffect(() => {
-    if (!user || !token) return;
+    if (!user || !token) {
+      setSystemNotifs([]);
+      setMessageNotifs([]);
+      setAllNotifs([]);
+      setNotifTotal(0);
+      setConversations([]);
+      return;
+    }
 
     // Fetch notifications from the user object if available
     if (user.system_notifications) {
@@ -197,12 +204,12 @@ export default function Header() {
     } finally {
       // Clear the token from localStorage and auth context
       authLogout();
-      
+
       // Disconnect socket if connected
       if (socket.connected) {
         socket.disconnect();
       }
-      
+
       // Redirect to login page
       navigate("/login");
     }
@@ -221,34 +228,40 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center gap-9 text-[13px] text-gray-300">
-            <Link to={"/project/create"}>Add Project</Link>
-
-            {!userLoading && user?.typeUser !== "freelancer" && (
+            {!userLoading && user ? (
               <>
-                <Link to={"/projects/mine"}>My Projects</Link>
-                <Link to={"/freelancers"}>Search Freelancers</Link>
-              </>
-            )}
+                <Link to={"/project/create"}>Add Project</Link>
 
-            <Link to={"/projects"}>Browse Projects</Link>
+                {(user.typeUser?.toLowerCase() === "admin" || user.typeUser?.toLowerCase() === "client") && (
+                  <>
+                    <Link to={"/projects/mine"}>My Projects</Link>
+                    <Link to={"/freelancers"}>Search Freelancers</Link>
+                  </>
+                )}
 
-            {!userLoading && user?.typeUser !== "client" && user?.typeUser !== "admin" && (
-              <>
-                <Link to={"/projects/my-offers"}>My Offers</Link>
-                <Link to={`/u/${user?.name_user}/portfolio`}>My Works</Link>
-              </>
-            )}
+                <Link to={"/projects"}>Browse Projects</Link>
 
-            {!userLoading && user?.typeUser === "admin" && (
-              <>
-                <Link to={"/admin/projects-under-review"} className="text-amber-400 font-bold">
-                  Review Projects
-                </Link>
-                <Link to={"/admin/users"} className="text-emerald-400 font-bold">
-                  User Verifications
-                </Link>
+                {user.typeUser?.toLowerCase() === "freelancer" && (
+                  <>
+                    <Link to={"/projects/my-offers"}>My Offers</Link>
+                    <Link to={`/u/${user.name_user}/portfolio`}>My Works</Link>
+                  </>
+                )}
+
+                {user.typeUser?.toLowerCase() === "admin" && (
+                  <>
+                    <Link to={"/admin/projects-under-review"} className="text-amber-400 font-bold">
+                      Review Projects
+                    </Link>
+                    <Link to={"/admin/users"} className="text-emerald-400 font-bold">
+                      User Verifications
+                    </Link>
+                  </>
+                )}
               </>
-            )}
+            ) : !userLoading ? (
+              <Link to={"/projects"}>Browse Projects</Link>
+            ) : null}
           </div>
         </div>
 
@@ -258,7 +271,7 @@ export default function Header() {
 
           {/* Messages (Mail Dropdown) */}
           <div className="relative" ref={msgRef}>
-            <button 
+            <button
               onClick={() => setMsgOpen(!msgOpen)}
               className="p-2 hover:bg-white/10 rounded-full relative"
             >
@@ -289,9 +302,9 @@ export default function Header() {
                     </div>
                   ) : (
                     messageNotifs.map((notif) => (
-                      <Link 
-                        key={notif.id} 
-                        to={`/messages/${notif.data.conversation_id}`} 
+                      <Link
+                        key={notif.id}
+                        to={`/messages/${notif.data.conversation_id}`}
                         onClick={() => {
                           setMsgOpen(false);
                           markAsRead(notif.id, true);
@@ -301,7 +314,7 @@ export default function Header() {
                         <div className="flex gap-3">
                           <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${!notif.read_at ? 'bg-red-500' : 'bg-transparent'}`} />
                           <div className="flex-1 min-w-0">
-                             <p className={`text-sm ${!notif.read_at ? 'font-black' : 'font-medium text-gray-600'}`}>
+                            <p className={`text-sm ${!notif.read_at ? 'font-black' : 'font-medium text-gray-600'}`}>
                               {notif.data?.message}
                             </p>
                             <p className="text-[10px] text-gray-400 mt-1 font-bold uppercase tracking-tighter">
@@ -380,22 +393,20 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={() => setNotifFilter("all")}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
-                        notifFilter === "all"
-                          ? "bg-gray-900 text-white"
-                          : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${notifFilter === "all"
+                        ? "bg-gray-900 text-white"
+                        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100"
+                        }`}
                     >
                       All
                     </button>
                     <button
                       type="button"
                       onClick={() => setNotifFilter("unread")}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
-                        notifFilter === "unread"
-                          ? "bg-gray-900 text-white"
-                          : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${notifFilter === "unread"
+                        ? "bg-gray-900 text-white"
+                        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100"
+                        }`}
                     >
                       Unread
                     </button>
@@ -451,7 +462,7 @@ export default function Header() {
               )}
             </div>
           )}
-          
+
           {userLoading && (
             <div className="w-9 h-9 rounded-full bg-gray-700 animate-pulse"></div>
           )}

@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  clearRegistrationDraft,
+  getRegistrationDraft,
+  hasPortfolioStep,
+} from "../utils/registrationDraft";
 
 const QUESTIONS = [
   {
@@ -68,43 +73,36 @@ const CORRECT_ANSWERS = {
 export default function Admission() {
   const navigate = useNavigate();
   const [answers, setAnswers] = useState({});
-  const [submitted, setSubmitted] = useState(false); // true only when ALL correct
+  const [submitted, setSubmitted] = useState(false); // true only when ALL correct & saved
   const [score, setscore] = useState(0);
   const [error, setError] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [checked, setChecked] = useState(false); // true after a failed attempt
 
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
-    if (!token) {
-      navigate("/login");
+    if (!hasPortfolioStep()) {
+      navigate("/register");
       return;
     }
-
-    fetch("http://127.0.0.1:8000/api/me", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        const intent = sessionStorage.getItem("freelancer_intent") === "true";
-        if (data.user.typeUser === "client" && !intent) {
-          navigate("/register/tell-us-about");
-        }
-      })
-      .catch(() => navigate("/login"));
+    const draft = getRegistrationDraft();
+    if (draft.typeUser === "client") {
+      navigate("/register/tell-us-about");
+    }
   }, [navigate]);
 
   const handleSelect = (qId, optIndex) => {
     setAnswers((prev) => ({ ...prev, [qId]: optIndex }));
     setError(false);
+    setSubmitError(null);
     // Clear checked state when user changes an answer so red goes away until next submit
     setChecked(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || submitted) return;
+
     if (Object.keys(answers).length < QUESTIONS.length) {
       setError(true);
       return;
@@ -118,11 +116,57 @@ export default function Admission() {
     setscore(correct);
     setChecked(true); // show red highlights
 
-    if (correct === QUESTIONS.length) {
-      console.log(`🎉 You won! Score: ${correct}/${QUESTIONS.length}`);
-      setSubmitted(true); // only hide questions when fully correct
-    } else {
-      console.log(`😞 Sorry, you lost the test. Score: ${correct}/${QUESTIONS.length}`);
+    if (correct !== QUESTIONS.length) {
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const draft = getRegistrationDraft();
+    const payload = {
+      name: draft.name,
+      lastname: draft.lastname,
+      email: draft.email,
+      password: draft.password,
+      name_user: draft.name_user,
+      typeUser: "freelancer",
+      jobTitle: draft.jobTitle,
+      specialization: draft.specialization,
+      bio: draft.bio,
+      skills: draft.skills,
+      portfolios: (draft.portfolios || []).map((p) => ({
+        title: p.title,
+        description: p.description,
+        project_date: p.project_date || null,
+        skills: p.skills || "",
+        image_data: p.image_data,
+        attachment_data: p.attachment_data || null,
+        attachment_name: p.attachment_name || null,
+      })),
+      admission_answers: answers,
+    };
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/register/complete", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw data;
+
+      clearRegistrationDraft();
+      localStorage.removeItem("auth_token");
+      setSubmitted(true);
+    } catch (err) {
+      const firstFieldError = err?.errors ? Object.values(err.errors)[0]?.[0] : null;
+      setSubmitError(firstFieldError || err?.message || "Failed to complete registration.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -185,16 +229,30 @@ export default function Admission() {
                 )}
               </div>
               
-              <p className="text-sm text-gray-400 mb-4">
+              <h2 className="text-xl font-bold text-gray-800 mb-2">
+                Registration Submitted — Pending Verification
+              </h2>
+              <p className="text-sm text-gray-500 mb-6">
                 {score ==5
-                  ? "Your request to join the freelancers is under review. You will receive an email notification once the review is completed within 24 hours"
+                  ? "Your complete freelancer profile, portfolio, and admission test (5/5) have been submitted. Your account is pending administrator verification before you can sign in."
                   : "Sorry, you did not reach the passing score. You can try again."}
               </p>
+              <Link
+                to="/login"
+                className="inline-block px-6 py-3 bg-gray-800 text-white text-sm font-bold rounded-xl hover:bg-gray-900 transition"
+              >
+                Go to Sign In
+              </Link>
             </div>
           </div>
         ) : (
           // Questions form — stays visible on fail, wrong picks turn red
           <form onSubmit={handleSubmit} className="space-y-4">
+            {submitError && (
+              <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm font-medium rounded-xl">
+                {submitError}
+              </div>
+            )}
             {/* Failed attempt banner */}
             
             {QUESTIONS.map((q, qi) => (

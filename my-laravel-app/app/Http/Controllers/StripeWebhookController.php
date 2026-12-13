@@ -15,10 +15,6 @@ use Stripe\Webhook;
 
 class StripeWebhookController extends Controller
 {
-    /**
-     * Handle incoming Stripe webhook events.
-     * This endpoint is called by Stripe, NOT by our frontend.
-     */
     public function handle(Request $request)
     {
         $payload = $request->getContent();
@@ -51,10 +47,6 @@ class StripeWebhookController extends Controller
         }
     }
 
-    /**
-     * Handle successful checkout completion.
-     * This confirms the payment and moves funds into escrow.
-     */
     private function handleCheckoutCompleted($session)
     {
         $sessionId = $session->id;

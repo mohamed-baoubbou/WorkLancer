@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getRegistrationDraft, hasStep2Account, updateRegistrationDraft } from "../utils/registrationDraft";
 
 
 export default function Profile() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [info, setInfo] = useState("");
-  const [specialization, setSpecialization] = useState(location.state?.specialization || "");
-  const [jobTitle, setJobTitle] = useState(location.state?.jobTitle || "");
-  const [bio, setBio] = useState(location.state?.bio || "");
+  const draft = getRegistrationDraft();
+  const [info] = useState(draft);
+  const [specialization, setSpecialization] = useState(location.state?.specialization || draft.specialization || "");
+  const [jobTitle, setJobTitle] = useState(location.state?.jobTitle || draft.jobTitle || "");
+  const [bio, setBio] = useState(location.state?.bio || draft.bio || "");
   const [skillInput, setSkillInput] = useState("");
-  const [selectedSkills, setSelectedSkills] = useState(location.state?.skills || []);
+  const [selectedSkills, setSelectedSkills] = useState(location.state?.skills || draft.skills || []);
   const [errors, setErrors] = useState({});
 
   // Data fetched from the database
@@ -37,37 +39,25 @@ export default function Profile() {
     }
   };
 
-  // ─── Load authenticated user + skills + categories from the database ──────
+  // ─── Guard step order + load skills & categories from the database ──────
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
-
-    if (!token) {
-      navigate("/login");
+    if (!hasStep2Account()) {
+      navigate("/register");
       return;
     }
 
-    // Fetch user info, skills, and categories in parallel
     Promise.all([
-      fetch("http://127.0.0.1:8000/api/me", {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/json",
-        },
-      }).then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; })),
       fetch("http://127.0.0.1:8000/api/skills").then((res) => res.json()),
       fetch("http://127.0.0.1:8000/api/categories").then((res) => res.json()),
     ])
-      .then(([userData, skillsData, categoriesData]) => {
-        setInfo(userData.user);
+      .then(([skillsData, categoriesData]) => {
         setSuggestedSkills(skillsData.skills || []);
         setCategories(categoriesData.categories || []);
-        console.log(categoriesData.categories);
       })
       .catch((error) => {
         console.error("Error fetching data:", error);
-        navigate("/login");
       });
-  }, [])
+  }, [navigate]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -93,47 +83,19 @@ export default function Profile() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length === 0) {
-      const formData = {
-        jobTitle,
+      const updated = updateRegistrationDraft({
+        jobTitle: jobTitle.trim(),
         specialization,
-        bio,
+        bio: bio.trim(),
         skills: selectedSkills,
-        id: info.id,
-      };
+      });
 
-      console.log(formData);
-      fetch("http://127.0.0.1:8000/api/register3", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify(formData),
-      })
-        .then((response) => {
-          return response.json().then((data) => {
-            if (!response.ok) {
-              throw data;
-            }
-            return data;
-          });
-        })
-        .then((data) => {
-          console.log(data);
-
-          const intent = sessionStorage.getItem("freelancer_intent") === "true";
-          const finalTypeUser = intent ? "freelancer" : (location.state?.accountType || info.typeUser);
-          if (finalTypeUser === "client") {
-            navigate(`/register/tell-us-about`);
-          } else {
-            navigate(`/register/portfolio`);
-          }
-        })
-        .catch((error) => {
-          console.error("Registration error:", error);
-          const message = error?.message || JSON.stringify(error);
-          alert("Error d'inscription \n" + message);
-        });
+      const finalTypeUser = updated.typeUser || "freelancer";
+      if (finalTypeUser === "client") {
+        navigate("/register/tell-us-about");
+      } else {
+        navigate("/register/portfolio");
+      }
     }
   };
 

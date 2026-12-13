@@ -144,4 +144,133 @@ class AccountVerificationSystemTest extends TestCase
             ])
             ->assertJsonMissingPath('token');
     }
+
+    public function test_freelancer_is_saved_only_after_completing_all_steps_including_portfolio_and_admission_test(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $email = 'free_full_' . Str::random(8) . '@example.com';
+        $username = 'free_full_' . Str::random(6);
+
+        // Step 1 validation must NOT create a user in DB
+        $this->postJson('/api/register/validate-step1', [
+            'name' => 'Ali',
+            'lastname' => 'Mansour',
+            'email' => $email,
+            'password' => 'password123',
+        ])->assertStatus(200);
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+
+        // Username check must NOT create a user in DB
+        $this->postJson('/api/register/check-username', [
+            'name_user' => $username,
+        ])->assertStatus(200);
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+
+        // Incomplete freelancer submission (missing portfolio / failing admission) must fail 422
+        $tinyPng = 'data:image/png;base64,' . base64_encode(
+            hex2bin('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082')
+        );
+
+        $this->postJson('/api/register/complete', [
+            'name' => 'Ali',
+            'lastname' => 'Mansour',
+            'email' => $email,
+            'password' => 'password123',
+            'name_user' => $username,
+            'typeUser' => 'freelancer',
+            'jobTitle' => 'Full Stack Developer',
+            'specialization' => 'Web Development',
+            'bio' => 'Experienced Laravel and React developer.',
+            'skills' => ['Laravel', 'React'],
+            'portfolios' => [[
+                'title' => 'SaaS Platform',
+                'description' => 'Built a multi-tenant app',
+                'image_data' => $tinyPng,
+            ]],
+            'admission_answers' => [1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 0], // Failed Q1
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+
+        // Complete freelancer submission with passing admission test (5/5)
+        $completeRes = $this->postJson('/api/register/complete', [
+            'name' => 'Ali',
+            'lastname' => 'Mansour',
+            'email' => $email,
+            'password' => 'password123',
+            'name_user' => $username,
+            'typeUser' => 'freelancer',
+            'jobTitle' => 'Full Stack Developer',
+            'specialization' => 'Web Development',
+            'bio' => 'Experienced Laravel and React developer.',
+            'skills' => ['Laravel', 'React'],
+            'portfolios' => [[
+                'title' => 'SaaS Platform',
+                'description' => 'Built a multi-tenant app',
+                'image_data' => $tinyPng,
+            ]],
+            'admission_answers' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
+        ]);
+
+        $completeRes->assertStatus(201)
+            ->assertJson(['pending_verification' => true])
+            ->assertJsonMissingPath('token');
+
+        $user = User::where('email', $email)->firstOrFail();
+        $this->assertEquals('PENDING', $user->verified);
+        $this->assertEquals(5, $user->admission_score);
+        $this->assertEquals(1, $user->admission_passed);
+        $this->assertCount(1, $user->portfolios);
+
+        // Cannot log in until admin approves
+        $this->postJson('/api/login', ['email' => $email, 'password' => 'password123'])->assertStatus(403);
+    }
+
+    public function test_client_is_saved_only_after_completing_tell_us_about_step(): void
+    {
+        $email = 'client_full_' . Str::random(8) . '@example.com';
+        $username = 'client_full_' . Str::random(6);
+
+        // Missing tell_us_about must fail 422 and NOT create user
+        $this->postJson('/api/register/complete', [
+            'name' => 'Sara',
+            'lastname' => 'Karim',
+            'email' => $email,
+            'password' => 'password123',
+            'name_user' => $username,
+            'typeUser' => 'client',
+            'jobTitle' => 'Product Manager',
+            'specialization' => 'E-Commerce',
+            'bio' => 'Hiring top freelancers.',
+            'skills' => ['Product Management'],
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+
+        // Complete client submission
+        $res = $this->postJson('/api/register/complete', [
+            'name' => 'Sara',
+            'lastname' => 'Karim',
+            'email' => $email,
+            'password' => 'password123',
+            'name_user' => $username,
+            'typeUser' => 'client',
+            'jobTitle' => 'Product Manager',
+            'specialization' => 'E-Commerce',
+            'bio' => 'Hiring top freelancers.',
+            'skills' => ['Product Management'],
+            'tell_us_about' => 'social',
+        ]);
+
+        $res->assertStatus(201)
+            ->assertJson(['pending_verification' => true])
+            ->assertJsonMissingPath('token');
+
+        $user = User::where('email', $email)->firstOrFail();
+        $this->assertEquals('PENDING', $user->verified);
+        $this->assertEquals('social', $user->tell_us_about);
+    }
 }

@@ -10,6 +10,202 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    /**
+     * Step 1 validation without creating a user in the database.
+     */
+    public function validateStep1(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'lastname' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:8',
+        ]);
+
+        return response()->json([
+            'valid' => true,
+            'message' => 'Step 1 validated.',
+        ], 200);
+    }
+
+    /**
+     * Check username availability without creating a user in the database.
+     */
+    public function checkUsername(Request $request)
+    {
+        $validated = $request->validate([
+            'name_user' => 'required|string|max:255',
+        ]);
+
+        $username = strtolower(trim($validated['name_user']));
+        $exists = User::where('name_user', $username)->exists();
+
+        if ($exists) {
+            return response()->json([
+                'available' => false,
+                'message' => 'This username is already taken.',
+            ], 422);
+        }
+
+        return response()->json([
+            'available' => true,
+            'name_user' => $username,
+        ], 200);
+    }
+
+    /**
+     * Complete full multi-step registration atomically and save to database with PENDING verification.
+     */
+    public function completeRegistration(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'lastname' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:8',
+            'name_user' => 'required|string|max:255|unique:users,name_user',
+            'typeUser' => 'required|in:freelancer,client',
+            'jobTitle' => 'required|string|max:255',
+            'specialization' => 'required|string|max:255',
+            'bio' => 'required|string',
+            'skills' => 'required|array|min:1',
+            'tell_us_about' => 'required_if:typeUser,client|nullable|string|in:search,products,social,newsletter,article,other',
+            'portfolios' => 'required_if:typeUser,freelancer|array|min:1',
+            'portfolios.*.title' => 'required_if:typeUser,freelancer|string|max:255',
+            'portfolios.*.description' => 'required_if:typeUser,freelancer|string',
+            'portfolios.*.project_date' => 'nullable|date',
+            'portfolios.*.skills' => 'nullable|string',
+            'portfolios.*.image_data' => 'required_if:typeUser,freelancer|string',
+            'portfolios.*.attachment_data' => 'nullable|string',
+            'portfolios.*.attachment_name' => 'nullable|string|max:255',
+            'admission_answers' => 'required_if:typeUser,freelancer|array|size:5',
+        ]);
+
+        $typeUser = $validated['typeUser'];
+
+        // Verify admission test answers on the backend for freelancers
+        $admissionScore = null;
+        $admissionTotal = null;
+        $admissionPassed = null;
+
+        if ($typeUser === 'freelancer') {
+            $expectedAnswers = ['1' => 0, '2' => 0, '3' => 0, '4' => 0, '5' => 0];
+            $answers = $validated['admission_answers'] ?? [];
+            $score = 0;
+
+            foreach ($expectedAnswers as $qId => $correctIdx) {
+                $submitted = $answers[$qId] ?? $answers[(int) $qId] ?? null;
+                if ($submitted !== null && (int) $submitted === $correctIdx) {
+                    $score++;
+                }
+            }
+
+            if ($score < 5) {
+                return response()->json([
+                    'message' => 'You must pass the admission test (5/5) before completing registration.',
+                    'admission_score' => $score,
+                    'admission_total' => 5,
+                ], 422);
+            }
+
+            $admissionScore = $score;
+            $admissionTotal = 5;
+            $admissionPassed = true;
+        }
+
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $typeUser, $admissionScore, $admissionTotal, $admissionPassed) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'last_name' => $validated['lastname'],
+                'name_user' => strtolower(trim($validated['name_user'])),
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'typeUser' => $typeUser,
+                'jobTitle' => $validated['jobTitle'],
+                'specialization' => $validated['specialization'],
+                'bio' => $validated['bio'],
+                'skills' => json_encode(array_values($validated['skills'])),
+                'tell_us_about' => $typeUser === 'client' ? ($validated['tell_us_about'] ?? null) : null,
+                'admission_score' => $admissionScore,
+                'admission_total' => $admissionTotal,
+                'admission_passed' => $admissionPassed,
+                'registration_completed_at' => now(),
+                'verified' => 'PENDING',
+            ]);
+
+            if ($typeUser === 'freelancer' && !empty($validated['portfolios'])) {
+                foreach ($validated['portfolios'] as $item) {
+                    $imagePath = $this->storeBase64Upload($item['image_data'], 'portfolios', 'png');
+
+                    $portfolio = \App\Models\Portfolio::create([
+                        'user_id' => $user->id,
+                        'title' => $item['title'],
+                        'description' => $item['description'],
+                        'project_date' => $item['project_date'] ?? null,
+                        'skills' => $item['skills'] ?? null,
+                        'image_path' => $imagePath,
+                        'is_verified' => 'PENDING',
+                    ]);
+
+                    if (!empty($item['attachment_data'])) {
+                        $ext = pathinfo($item['attachment_name'] ?? 'file.pdf', PATHINFO_EXTENSION) ?: 'bin';
+                        $attPath = $this->storeBase64Upload($item['attachment_data'], 'portfolio_attachments', $ext);
+                        \App\Models\PortfolioAttachment::create([
+                            'portfolio_id' => $portfolio->id,
+                            'file_path' => $attPath,
+                            'file_name' => $item['attachment_name'] ?? basename($attPath),
+                            'file_type' => $ext,
+                            'file_size' => \Illuminate\Support\Facades\Storage::disk('public')->size($attPath),
+                        ]);
+                    }
+                }
+            }
+
+            return $user;
+        });
+
+        return response()->json([
+            'message' => 'Registration completed successfully. Your account is pending admin verification.',
+            'pending_verification' => true,
+            'user' => $user->load('portfolios.attachments'),
+        ], 201);
+    }
+
+    /**
+     * Decode a base64 Data URL and store it on the public disk.
+     */
+    private function storeBase64Upload(string $dataUrl, string $directory, string $fallbackExt = 'png'): string
+    {
+        $ext = $fallbackExt;
+        $raw = $dataUrl;
+
+        if (preg_match('/^data:([^;]+);base64,(.*)$/s', $dataUrl, $matches)) {
+            $mime = $matches[1];
+            $raw = $matches[2];
+            $mimeMap = [
+                'image/jpeg' => 'jpg',
+                'image/jpg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'image/gif' => 'gif',
+                'application/pdf' => 'pdf',
+                'application/zip' => 'zip',
+            ];
+            $ext = $mimeMap[$mime] ?? $fallbackExt;
+        }
+
+        $binary = base64_decode($raw, true);
+        if ($binary === false) {
+            throw new \InvalidArgumentException('Invalid uploaded file payload.');
+        }
+
+        $filename = uniqid('', true) . '_' . time() . '.' . $ext;
+        $path = $directory . '/' . $filename;
+        \Illuminate\Support\Facades\Storage::disk('public')->put($path, $binary);
+
+        return $path;
+    }
+
     public function register(Request $request)
     {
         $validated = $request->validate([
@@ -155,7 +351,6 @@ class AuthController extends Controller
     {
         $user = $request->user();
         if (!$user) {
-            // Also support passing user id
             if ($request->has('id')) {
                 $user = User::find($request->id);
             }
@@ -181,7 +376,6 @@ class AuthController extends Controller
         if ($request->has('birthday')) $user->birthday = $validated['birthday'];
         if ($request->has('phone_number')) $user->phone_number = $validated['phone_number'];
 
-        // Handle profile image upload
         if ($request->hasFile('profile_image')) {
             $this->handleProfileImage($request, $user);
         }

@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Mail;
 
 class AdminUserVerificationController extends Controller
 {
-    /**
-     * List registered non-admin users for verification review.
-     */
     public function index(Request $request)
     {
         $status = strtolower((string) $request->query('status', 'pending'));
@@ -54,22 +51,30 @@ class AdminUserVerificationController extends Controller
             });
         }
 
-        $users = $query->latest()->get([
-            'id',
-            'name',
-            'last_name',
-            'name_user',
-            'email',
-            'typeUser',
-            'verified',
-            'country',
-            'phone_number',
-            'jobTitle',
-            'specialization',
-            'bio',
-            'profile',
-            'created_at',
-        ]);
+        $users = $query->with('portfolios.attachments')
+            ->latest()
+            ->get([
+                'id',
+                'name',
+                'last_name',
+                'name_user',
+                'email',
+                'typeUser',
+                'verified',
+                'country',
+                'phone_number',
+                'jobTitle',
+                'specialization',
+                'bio',
+                'skills',
+                'tell_us_about',
+                'admission_score',
+                'admission_total',
+                'admission_passed',
+                'registration_completed_at',
+                'profile',
+                'created_at',
+            ]);
 
         return response()->json([
             'users' => $users,
@@ -77,9 +82,6 @@ class AdminUserVerificationController extends Controller
         ]);
     }
 
-    /**
-     * Approve / verify a user account.
-     */
     public function approve($id)
     {
         $user = User::findOrFail($id);
@@ -106,9 +108,6 @@ class AdminUserVerificationController extends Controller
         ]);
     }
 
-    /**
-     * Reject a user account and revoke any active tokens.
-     */
     public function reject($id)
     {
         $user = User::findOrFail($id);
@@ -121,7 +120,6 @@ class AdminUserVerificationController extends Controller
         $user->verified = 'NO';
         $user->save();
 
-        // Revoke any tokens so rejected users cannot access protected endpoints
         $user->tokens()->delete();
 
         if ($oldStatus !== 'NO') {

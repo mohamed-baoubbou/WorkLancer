@@ -1,52 +1,104 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getRegistrationDraft, hasStep1, updateRegistrationDraft } from "../utils/registrationDraft";
+
+const API = "http://127.0.0.1:8000/api";
 
 export default function Register2() {
-  const [accountType, setAccountType] = useState("freelancer");
-  const [userName, setUsername] = useState("");
-  const [info, setInfo] = useState({});
+  const draft = getRegistrationDraft();
+  const [accountType, setAccountType] = useState(draft.typeUser || "freelancer");
+  const [userName, setUsername] = useState(draft.name_user || "");
+  const [info] = useState({
+    name: draft.name || "",
+    lastname: draft.lastname || "",
+    email: draft.email || "",
+  });
+  const [step1Ready, setStep1Ready] = useState(false);
   const [nameUsers, setnameUsers] = useState([]);
-  const [isChecked, setIsChecked] = useState(false);
+  const [isChecked, setIsChecked] = useState(Boolean(draft.termsAccepted));
   const [resultchecked, setresultchecked] = useState(true);
   const [result, setresult] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
-    if (!token) { navigate("/login"); return; }
-    fetch("http://127.0.0.1:8000/api/me", {
-      headers: { "Authorization": `Bearer ${token}`, "Accept": "application/json" },
-    })
-      .then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; }))
-      .then((data) => setInfo(data.user))
-      .catch(() => navigate("/login"));
-  }, []);
+    if (!hasStep1()) {
+      navigate("/register");
+      return;
+    }
+    setStep1Ready(true);
+  }, [navigate]);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/users")
+    fetch(`${API}/users`)
       .then((res) => res.json())
-      .then((data) => { if (data) setnameUsers(data.users.map((e) => e.name_user)); })
+      .then((data) => {
+        if (data?.users) {
+          setnameUsers(data.users.map((e) => e.name_user).filter(Boolean));
+        }
+      })
       .catch((err) => console.log(err));
-  }, [info]);
+  }, []);
 
-  const handleclick = (e) => {
+  const handleclick = async (e) => {
     e.preventDefault();
-    if (nameUsers.includes(userName) || !userName.includes("_")) { setresult(false); return; }
-    if (!isChecked) { setresultchecked(false); return; }
-    const payload = { id: info.id, typeUser: accountType, name_user: userName.toLowerCase() };
-    fetch("http://127.0.0.1:8000/api/register2", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => res.json().then((data) => { if (!res.ok) throw data; return data; }))
-      .then(() => navigate("/register/profile"))
-      .catch((error) => alert("Error: " + (error?.message || JSON.stringify(error))));
+    setError(null);
+
+    if (!hasStep1()) {
+      navigate("/register");
+      return;
+    }
+
+    const normalizedUsername = userName.trim().toLowerCase();
+    if (nameUsers.includes(normalizedUsername) || !normalizedUsername.includes("_")) {
+      setresult(false);
+      return;
+    }
+    if (!isChecked) {
+      setresultchecked(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/register/check-username`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ name_user: normalizedUsername }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw data;
+
+      updateRegistrationDraft({
+        typeUser: accountType,
+        name_user: normalizedUsername,
+        termsAccepted: true,
+      });
+
+      navigate("/register/profile", { state: { accountType } });
+    } catch (err) {
+      const firstFieldError = err?.errors ? Object.values(err.errors)[0]?.[0] : null;
+      setError(
+        firstFieldError ||
+          err?.message ||
+          "Please check your username and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-
   const usernameInvalid = (nameUsers.includes(userName) || !userName.includes("_")) && userName !== "";
+
+  if (!step1Ready) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 font-sans">
@@ -106,10 +158,16 @@ export default function Register2() {
               </svg>
             </div>
             <h2 className="text-base font-semibold text-gray-700">
-              {info.name} {info.last_name}
+              {info.name} {info.lastname}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">Hello, {info.name}</p>
           </div>
+
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm font-medium">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleclick}>
             {/* Username */}
@@ -231,8 +289,12 @@ export default function Register2() {
 
             {/* Button */}
             <div className="flex justify-start">
-              <button className="px-8 py-2.5 bg-gray-700 text-white text-sm font-semibold rounded-lg hover:bg-gray-800 active:scale-95 transition-all duration-150 shadow-sm">
-                Next →
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-8 py-2.5 bg-gray-700 text-white text-sm font-semibold rounded-lg hover:bg-gray-800 active:scale-95 transition-all duration-150 shadow-sm disabled:opacity-60"
+              >
+                {loading ? "Submitting..." : "Next →"}
               </button>
             </div>
           </form>

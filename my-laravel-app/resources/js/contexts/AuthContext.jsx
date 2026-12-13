@@ -1,23 +1,23 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => localStorage.getItem('auth_token'));
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem('auth_token');
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('auth_token')));
 
-  const fetchUser = async () => {
-    if (!token) {
-      setLoading(false);
+  const fetchUser = useCallback(async (activeToken) => {
+    if (!activeToken) {
       setUser(null);
+      setLoading(false);
       return;
     }
 
     try {
       const res = await fetch('http://127.0.0.1:8000/api/me', {
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${activeToken}`,
           Accept: 'application/json',
         },
       });
@@ -27,6 +27,7 @@ export const AuthProvider = ({ children }) => {
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem('auth_token');
+          setToken(null);
         }
         throw new Error(data.message || 'Failed to fetch user');
       }
@@ -35,38 +36,73 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Auth error:', err);
       setUser(null);
-      // If token is invalid, clear it
-      if (err.message?.includes('Unauthenticated')) {
-        localStorage.removeItem('auth_token');
-      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchUser();
-  }, [token]);
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+    fetchUser(token);
+  }, [token, fetchUser]);
 
-  const refreshUser = () => {
+  // Sync across tabs if localStorage changes
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === 'auth_token') {
+        const nextToken = e.newValue;
+        setToken(nextToken);
+        if (!nextToken) {
+          setUser(null);
+          setLoading(false);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  const login = useCallback((newToken, userData = null) => {
+    localStorage.setItem('auth_token', newToken);
+    if (userData) {
+      setUser(userData);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    setToken(newToken);
+  }, []);
+
+  const refreshUser = useCallback(() => {
+    const currentToken = localStorage.getItem('auth_token');
     setLoading(true);
-    fetchUser();
-  };
+    fetchUser(currentToken);
+  }, [fetchUser]);
 
-  const logout = () => {
-    setUser(null);
+  const logout = useCallback(() => {
     localStorage.removeItem('auth_token');
-  };
+    setToken(null);
+    setUser(null);
+    setLoading(false);
+  }, []);
+
+  const role = user?.typeUser?.toLowerCase();
 
   const value = {
     user,
+    token,
     loading,
+    login,
     refreshUser,
     logout,
     isAuthenticated: !!user,
-    isClient: user?.typeUser === 'client',
-    isFreelancer: user?.typeUser === 'freelancer',
-    isAdmin: user?.typeUser === 'admin',
+    isClient: role === 'client',
+    isFreelancer: role === 'freelancer',
+    isAdmin: role === 'admin',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
